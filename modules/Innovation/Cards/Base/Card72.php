@@ -32,7 +32,7 @@ class Card72 extends AbstractCard
       if (self::isFirstInteraction()) {
         return self::youMust()->lowest()->fromMyHand()->toYours()->ofMyChoice();
       } else {
-        return self::youMust()->exactly(2)->highest()->fromYourHand()->toMine();
+        return self::youMust()->exactly(2)->highest()->fromYourHand()->toMine()->refreshingSelection();
       }
     } else {
       return self::youMust()->choose([7, 8]);
