@@ -424,6 +424,7 @@ var Innovation = /** @class */ (function (_super) {
     */
     Innovation.prototype.setup = function (gamedatas) {
         var _this = this;
+        var _a;
         this.buildGameArea(gamedatas);
         dojo.destroy('debug_output');
         //****** CODE FOR DEBUG MODE
@@ -1046,6 +1047,11 @@ var Innovation = /** @class */ (function (_super) {
                 }
             }
         }
+        for (var _b = 0, _c = (_a = gamedatas.junked_special_achievements) !== null && _a !== void 0 ? _a : []; _b < _c.length; _b++) {
+            var card = _c[_b];
+            this.createAndAddToZone(this.zone["junk"]["0"], card.position, card.age, card.type, card.is_relic, card.id, dojo.body(), null);
+            this.addTooltipForCard(card);
+        }
         if (!this.gamedatas.fourth_edition) {
             dojo.byId('junk_container').style.display = 'none';
         }
@@ -1077,6 +1083,20 @@ var Innovation = /** @class */ (function (_super) {
         window.onresize = function () {
             self.refreshLayout();
         };
+        // Moving logs to a second column changes the player-panel width without
+        // resizing the window. Reflow before the decks overlap those panels.
+        var playerPanel = document.getElementById('right-side');
+        if (playerPanel && typeof ResizeObserver !== 'undefined') {
+            var previousWidth_1 = playerPanel.getBoundingClientRect().width;
+            this.playerPanelResizeObserver = new ResizeObserver(function () {
+                var width = playerPanel.getBoundingClientRect().width;
+                if (width !== previousWidth_1) {
+                    previousWidth_1 = width;
+                    _this.refreshLayout();
+                }
+            });
+            this.playerPanelResizeObserver.observe(playerPanel);
+        }
         // Setup game notifications to handle (see "setupNotifications" method below)
         this.setupNotifications();
         console.log("Ending game setup");
@@ -1595,6 +1615,7 @@ var Innovation = /** @class */ (function (_super) {
     //                        action status bar (ie: the HTML links in the status bar).
     //        
     Innovation.prototype.onUpdateActionButtons = function (stateName, args) {
+        var _this = this;
         if (this.isCurrentPlayerActive()) {
             switch (stateName) {
                 case 'relicPlayerTurn':
@@ -1682,10 +1703,9 @@ var Innovation = /** @class */ (function (_super) {
                         last_button_id = "choice_0";
                     }
                     else if (args.special_type_of_choice != 0 && args.special_type_of_choice != 6) {
-                        // Add a button for each available options
-                        for (var i = 0; i < args.options.length; i++) {
+                        var _loop_1 = function (i) {
                             var option = args.options[i];
-                            this.addActionButton("choice_" + option.value, this.format_string_recursive(_(option.text), {
+                            this_1.addActionButton("choice_" + option.value, this_1.format_string_recursive(_(option.text), {
                                 'age': option.age, // Used by cards like Evolution
                                 'name': option.name, // Used by cards like Karaoke
                                 'splay_direction': option.splay_direction, // Used by cards like Sunglasses
@@ -1693,6 +1713,20 @@ var Innovation = /** @class */ (function (_super) {
                                 'card': option.card, // Used by cards like Scissors
                                 'i18n': option.i18n,
                             }), "action_clicForChooseSpecialOption");
+                            // A choice can repeat the same card name (for example, Meld or Score).
+                            // Each occurrence needs its own ID before registering its tooltip.
+                            dojo.query("#choice_" + option.value + " .card_name").forEach(function (node, index) {
+                                var match = node.className.match(/(?:^|\s)card_id_(\d+)(?:\s|$)/);
+                                if (match && _this.canShowCardTooltip(Number(match[1]))) {
+                                    node.id = "choice_" + option.value + "_card_" + index;
+                                    _this.addCustomTooltip(node.id, _this.getTooltipForCard(Number(match[1])), "");
+                                }
+                            });
+                        };
+                        var this_1 = this;
+                        // Add a button for each available options
+                        for (var i = 0; i < args.options.length; i++) {
+                            _loop_1(i);
                         }
                         last_button_id = "choice_" + args.options[args.options.length - 1].value;
                     }
@@ -3013,14 +3047,14 @@ var Innovation = /** @class */ (function (_super) {
         }
         // A relative position makes it easy to decide if this new card should go before or after another card.
         // The cards are sorted by age, breaking ties by their type, and then breaking ties with non-relics first.
-        var relative_position = ((parseInt(age) * 6) + parseInt(type)) * 2 + parseInt(is_relic);
+        var relative_position = ((age === null ? Infinity : parseInt(age) * 6) + parseInt(type)) * 2 + parseInt(is_relic);
         var p = 0;
         for (var i = 0; i < zone.items.length; i++) {
             var item = zone.items[i];
             var item_age = this.getCardAgeFromHTMLId(item.id);
             var item_type = this.getCardTypeFromHTMLId(item.id);
             var item_is_relic = this.getCardIsRelicFromHTMLId(item.id);
-            var item_relative_position = ((item_age * 6) + item_type) * 2 + item_is_relic;
+            var item_relative_position = ((isNaN(item_age) ? Infinity : item_age * 6) + item_type) * 2 + item_is_relic;
             if (item_relative_position < relative_position) {
                 continue;
             }
@@ -3369,7 +3403,7 @@ var Innovation = /** @class */ (function (_super) {
         }
         // A relative position makes it easy to decide if this new card should go before or after another card.
         // We want the cards sorted by age, breaking ties by their type, and then breaking ties by placing non-relics first.
-        var relative_position = ((parseInt(age) * 6) + parseInt(type)) * 2 + parseInt(is_relic);
+        var relative_position = ((age === null ? Infinity : parseInt(age) * 6) + parseInt(type)) * 2 + parseInt(is_relic);
         // Update weights before adding and find the right spot to put the card according to its position, and age for not board stock
         var weight = -1;
         var p = 0;
@@ -3378,7 +3412,7 @@ var Innovation = /** @class */ (function (_super) {
             var item_age = this.getCardAgeFromHTMLId(item.id);
             var item_type = this.getCardTypeFromHTMLId(item.id);
             var item_is_relic = this.getCardIsRelicFromHTMLId(item.id);
-            var item_relative_position = ((item_age * 6) + item_type) * 2 + item_is_relic;
+            var item_relative_position = ((isNaN(item_age) ? Infinity : item_age * 6) + item_type) * 2 + item_is_relic;
             // We have not reached the group the card can be put into
             if (zone.grouped_by_age_type_and_is_relic && item_relative_position < relative_position) {
                 continue;
@@ -3633,7 +3667,7 @@ var Innovation = /** @class */ (function (_super) {
                 return self.card_dimensions[zone.HTML_class].width + (zone.items.length - visible_indices.length) * small_overlap + (visible_indices.length - 1) * big_overlap;
             };
             // Shrink overlap if the pile is going to be too wide
-            var max_total_width = dojo.position('player_' + zone.owner).w - 25;
+            var max_total_width = Number(dojo.style('player_' + zone.owner, 'width')) - 25;
             var compact_overlap = this.compact_overlap_for_splay;
             // If compact mode isn't enough, then we also need to reduce the visibility on cards with echo effects
             if (calculateWidth(compact_overlap, overlap_if_expanded) > max_total_width) {
@@ -3672,7 +3706,7 @@ var Innovation = /** @class */ (function (_super) {
                         delta_y_if_expanded = self.overlap_for_unsplayed;
                         break;
                     case 1: // Splayed left
-                        x_beginning = control_width - w;
+                        x_beginning = width - w;
                         delta_x = -overlap;
                         delta_x_if_expanded = -overlap_if_expanded;
                         break;
@@ -4206,6 +4240,7 @@ var Innovation = /** @class */ (function (_super) {
         this.on(payment_cards, 'onclick', 'action_confirmEndorse');
         payment_cards.forEach(function (node) {
             dojo.attr(node, 'card_to_endorse_id', card_id);
+            dojo.attr(node, 'card_to_endorse_html_id', HTML_id);
         });
     };
     Innovation.prototype.action_cancelEndorse = function (event) {
@@ -4213,6 +4248,7 @@ var Innovation = /** @class */ (function (_super) {
         dojo.destroy("endorse_cancel_button");
         dojo.destroy("dogma_without_endorse_button");
         dojo.destroy("endorse_button");
+        dojo.destroy("endorse_confirm_warning_button");
         var cards_in_hand = this.selectMyCardsInHand();
         cards_in_hand.removeClass("mid_dogma");
         this.off(cards_in_hand, 'onclick');
@@ -4228,14 +4264,42 @@ var Innovation = /** @class */ (function (_super) {
         this.action_clickDogma(event, /*via_alternate_prompt=*/ 'endorse');
     };
     Innovation.prototype.action_confirmEndorse = function (event) {
+        var _this = this;
+        if (!this.checkAction('endorse')) {
+            return;
+        }
+        var HTML_id = this.getCardHTMLIdFromEvent(event);
+        var payment_card_id = this.getCardIdFromHTMLId(HTML_id);
+        var card_to_endorse_id = dojo.attr(HTML_id, 'card_to_endorse_id');
+        var card_to_endorse_html_id = dojo.attr(HTML_id, 'card_to_endorse_html_id');
+        var sharing_players = dojo.attr(card_to_endorse_html_id, 'sharing_players') || '';
+        if (this.gamedatas.fourth_edition && this.bga.userPreferences.get(102) == 2 && sharing_players.split(',').some(function (player_id) { return player_id != '' && player_id != _this.player_id; })) {
+            var card = this.cards[card_to_endorse_id];
+            $('pagemaintitletext').innerHTML = dojo.string.substitute(_("Are you sure you want to dogma ${age} ${card_name}? ${players} will share the effect(s)."), {
+                'age': this.square('N', 'age', card.age, 'type_' + card.type),
+                'card_name': _(card.name),
+                'players': this.getOtherPlayersCommaSeparated(sharing_players.split(','))
+            });
+            this.off(dojo.query(".mid_dogma"), 'onclick');
+            dojo.query(".clickable").removeClass("clickable");
+            dojo.destroy("dogma_without_endorse_button");
+            this.addActionButton("endorse_confirm_warning_button", _("Confirm"), "action_confirmWarningEndorse");
+            dojo.attr('endorse_confirm_warning_button', 'card_to_endorse_id', card_to_endorse_id);
+            dojo.attr('endorse_confirm_warning_button', 'payment_card_id', payment_card_id);
+            return;
+        }
+        this.performEndorse(card_to_endorse_id, payment_card_id);
+    };
+    Innovation.prototype.action_confirmWarningEndorse = function (event) {
+        this.performEndorse(dojo.attr('endorse_confirm_warning_button', 'card_to_endorse_id'), dojo.attr('endorse_confirm_warning_button', 'payment_card_id'));
+    };
+    Innovation.prototype.performEndorse = function (card_to_endorse_id, payment_card_id) {
         if (!this.checkAction('endorse')) {
             return;
         }
         dojo.destroy("endorse_cancel_button");
         dojo.destroy("dogma_without_endorse_button");
-        var HTML_id = this.getCardHTMLIdFromEvent(event);
-        var payment_card_id = this.getCardIdFromHTMLId(HTML_id);
-        var card_to_endorse_id = dojo.attr(HTML_id, 'card_to_endorse_id');
+        dojo.destroy("endorse_confirm_warning_button");
         var self = this;
         this.performServerAction("endorse", {
             card_to_endorse_id: card_to_endorse_id,
@@ -4636,7 +4700,16 @@ var Innovation = /** @class */ (function (_super) {
         this.my_score_verso_window.show();
     };
     Innovation.prototype.click_close_score_window = function () {
-        this.my_score_verso_window.hide();
+        // BGA wraps dijit.Dialog in popindialog. Its animated hide can finish after
+        // selectionMove opens this window (for example Translation), hiding it again.
+        // Close the wrapper immediately; native dijit handles interrupted fades itself.
+        var wrappedDialog = this.my_score_verso_window.thisDlg;
+        if (wrappedDialog) {
+            wrappedDialog.hide(false);
+        }
+        else {
+            this.my_score_verso_window.hide();
+        }
     };
     Innovation.prototype.toggle_displayMode = function () {
         // Indicate the change of display mode
@@ -4974,12 +5047,18 @@ var Innovation = /** @class */ (function (_super) {
             var center_of_top_card = dojo.query("#".concat(top_card.id, " > .card_title"))[0];
             this.createAndAddToZone(zone_to, null, null, card.type, card.is_relic, card.id, center_of_top_card.id, card);
         }
-        else if (is_fountain_or_flag && card.owner_to == 0 || (card.location_to == 'junk' && card.age == null)) {
+        else if (is_fountain_or_flag && card.owner_to == 0) {
             this.removeFromZone(zone_from, id_from, true, card.age, card.type, card.is_relic);
         }
-        else if (card.location_from == 'junk' && card.age == null) { // Unjunking a special achievement
-            // TODO(4E): See if we can remove this special case and just handle it by calling moveBetweenZones below.
-            this.createAndAddToZone(zone_to, card.position, card.age, card.type, card.is_relic, card.id, dojo.body(), null);
+        else if (card.age === null && (card.location_from === 'junk' || card.location_to === 'junk')) {
+            if (zone_from.HTML_class === zone_to.HTML_class) {
+                this.addToZone(zone_to, id_to, card.position_to, card.age, card.type, card.is_relic);
+                this.removeFromZone(zone_from, id_from, false, card.age, card.type, card.is_relic);
+            }
+            else {
+                this.createAndAddToZone(zone_to, card.position_to, card.age, card.type, card.is_relic, id_to, this.getCardHTMLId(id_from, card.age, card.type, card.is_relic, zone_from.HTML_class), null);
+                this.removeFromZone(zone_from, id_from, true, card.age, card.type, card.is_relic);
+            }
         }
         else {
             this.moveBetweenZones(zone_from, zone_to, id_from, id_to, card);

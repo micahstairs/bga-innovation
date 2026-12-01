@@ -197,6 +197,7 @@ class Innovation extends BgaGame {
     _actionTimerId: number | undefined = undefined;
 
     isLoadingComplete = false;
+    private playerPanelResizeObserver?: ResizeObserver;
 
     constructor() {
         super();
@@ -1120,6 +1121,10 @@ class Innovation extends BgaGame {
                 }
             }
         }
+        for (const card of gamedatas.junked_special_achievements ?? []) {
+            this.createAndAddToZone(this.zone["junk"]["0"], card.position, card.age, card.type, card.is_relic, card.id, dojo.body(), null);
+            this.addTooltipForCard(card);
+        }
         if (!this.gamedatas.fourth_edition) {
             dojo.byId('junk_container').style.display = 'none';
         }
@@ -1157,6 +1162,21 @@ class Innovation extends BgaGame {
         // Force refresh page on resize if width changes
         window.onresize = function () {
             self.refreshLayout();
+        }
+
+        // Moving logs to a second column changes the player-panel width without
+        // resizing the window. Reflow before the decks overlap those panels.
+        const playerPanel = document.getElementById('right-side');
+        if (playerPanel && typeof ResizeObserver !== 'undefined') {
+            let previousWidth = playerPanel.getBoundingClientRect().width;
+            this.playerPanelResizeObserver = new ResizeObserver(() => {
+                const width = playerPanel.getBoundingClientRect().width;
+                if (width !== previousWidth) {
+                    previousWidth = width;
+                    this.refreshLayout();
+                }
+            });
+            this.playerPanelResizeObserver.observe(playerPanel);
         }
 
         // Setup game notifications to handle (see "setupNotifications" method below)
@@ -1821,6 +1841,15 @@ class Innovation extends BgaGame {
                                     'i18n': option.i18n,
                                 }
                                 ), "action_clicForChooseSpecialOption")
+                            // A choice can repeat the same card name (for example, Meld or Score).
+                            // Each occurrence needs its own ID before registering its tooltip.
+                            dojo.query("#choice_" + option.value + " .card_name").forEach((node: HTMLElement, index: number) => {
+                                let match = node.className.match(/(?:^|\s)card_id_(\d+)(?:\s|$)/);
+                                if (match && this.canShowCardTooltip(Number(match[1]))) {
+                                    node.id = "choice_" + option.value + "_card_" + index;
+                                    this.addCustomTooltip(node.id, this.getTooltipForCard(Number(match[1])), "");
+                                }
+                            });
                         }
                         last_button_id = "choice_" + args.options[args.options.length - 1].value;
                     } else if (splay_choice) {
@@ -3282,7 +3311,7 @@ class Innovation extends BgaGame {
 
         // A relative position makes it easy to decide if this new card should go before or after another card.
         // The cards are sorted by age, breaking ties by their type, and then breaking ties with non-relics first.
-        let relative_position = ((parseInt(age) * 6) + parseInt(type)) * 2 + parseInt(is_relic);
+        let relative_position = ((age === null ? Infinity : parseInt(age) * 6) + parseInt(type)) * 2 + parseInt(is_relic);
 
         let p = 0;
         for (let i = 0; i < zone.items.length; i++) {
@@ -3290,7 +3319,7 @@ class Innovation extends BgaGame {
             let item_age = this.getCardAgeFromHTMLId(item.id);
             let item_type = this.getCardTypeFromHTMLId(item.id);
             let item_is_relic = this.getCardIsRelicFromHTMLId(item.id);
-            let item_relative_position = ((item_age * 6) + item_type) * 2 + item_is_relic;
+            let item_relative_position = ((isNaN(item_age) ? Infinity : item_age * 6) + item_type) * 2 + item_is_relic;
 
             if (item_relative_position < relative_position) {
                 continue;
@@ -3660,7 +3689,7 @@ class Innovation extends BgaGame {
 
         // A relative position makes it easy to decide if this new card should go before or after another card.
         // We want the cards sorted by age, breaking ties by their type, and then breaking ties by placing non-relics first.
-        let relative_position = ((parseInt(age) * 6) + parseInt(type)) * 2 + parseInt(is_relic);
+        let relative_position = ((age === null ? Infinity : parseInt(age) * 6) + parseInt(type)) * 2 + parseInt(is_relic);
 
         // Update weights before adding and find the right spot to put the card according to its position, and age for not board stock
         let weight: number = -1;
@@ -3670,7 +3699,7 @@ class Innovation extends BgaGame {
             let item_age = this.getCardAgeFromHTMLId(item.id);
             let item_type = this.getCardTypeFromHTMLId(item.id);
             let item_is_relic = this.getCardIsRelicFromHTMLId(item.id);
-            let item_relative_position = ((item_age * 6) + item_type) * 2 + item_is_relic;
+            let item_relative_position = ((isNaN(item_age) ? Infinity : item_age * 6) + item_type) * 2 + item_is_relic;
 
             // We have not reached the group the card can be put into
             if (zone.grouped_by_age_type_and_is_relic && item_relative_position < relative_position) {
@@ -3954,7 +3983,7 @@ class Innovation extends BgaGame {
                 return self.card_dimensions[zone.HTML_class].width + (zone.items.length - visible_indices.length) * small_overlap + (visible_indices.length - 1) * big_overlap;
             };
             // Shrink overlap if the pile is going to be too wide
-            let max_total_width = dojo.position('player_' + zone.owner).w - 25;
+            let max_total_width = Number(dojo.style('player_' + zone.owner, 'width')) - 25;
             let compact_overlap = this.compact_overlap_for_splay;
             // If compact mode isn't enough, then we also need to reduce the visibility on cards with echo effects
             if (calculateWidth(compact_overlap, overlap_if_expanded) > max_total_width) {
@@ -3993,7 +4022,7 @@ class Innovation extends BgaGame {
                         delta_y_if_expanded = self.overlap_for_unsplayed;
                         break;
                     case 1: // Splayed left
-                        x_beginning = control_width - w;
+                        x_beginning = width - w;
                         delta_x = -overlap;
                         delta_x_if_expanded = -overlap_if_expanded;
                         break;
@@ -4599,6 +4628,7 @@ class Innovation extends BgaGame {
         this.on(payment_cards, 'onclick', 'action_confirmEndorse');
         payment_cards.forEach(function (node: any) {
             dojo.attr(node, 'card_to_endorse_id', card_id);
+            dojo.attr(node, 'card_to_endorse_html_id', HTML_id);
         });
     }
 
@@ -4607,6 +4637,7 @@ class Innovation extends BgaGame {
         dojo.destroy("endorse_cancel_button");
         dojo.destroy("dogma_without_endorse_button");
         dojo.destroy("endorse_button");
+        dojo.destroy("endorse_confirm_warning_button");
         let cards_in_hand = this.selectMyCardsInHand();
         cards_in_hand.removeClass("mid_dogma");
         this.off(cards_in_hand, 'onclick');
@@ -4630,12 +4661,45 @@ class Innovation extends BgaGame {
             return;
         }
 
-        dojo.destroy("endorse_cancel_button");
-        dojo.destroy("dogma_without_endorse_button");
-
         let HTML_id = this.getCardHTMLIdFromEvent(event);
         let payment_card_id = this.getCardIdFromHTMLId(HTML_id);
         let card_to_endorse_id = dojo.attr(HTML_id, 'card_to_endorse_id');
+        let card_to_endorse_html_id = dojo.attr(HTML_id, 'card_to_endorse_html_id');
+        let sharing_players = dojo.attr(card_to_endorse_html_id, 'sharing_players') || '';
+
+        if (this.gamedatas.fourth_edition && this.bga.userPreferences.get(102) == 2 && sharing_players.split(',').some((player_id) => player_id != '' && player_id != this.player_id)) {
+            let card = this.cards[card_to_endorse_id];
+            $('pagemaintitletext').innerHTML = dojo.string.substitute(_("Are you sure you want to dogma ${age} ${card_name}? ${players} will share the effect(s)."), {
+                'age': this.square('N', 'age', card.age, 'type_' + card.type),
+                'card_name': _(card.name),
+                'players': this.getOtherPlayersCommaSeparated(sharing_players.split(','))
+            });
+            this.off(dojo.query(".mid_dogma"), 'onclick');
+            dojo.query(".clickable").removeClass("clickable");
+            dojo.destroy("dogma_without_endorse_button");
+            this.addActionButton("endorse_confirm_warning_button", _("Confirm"), "action_confirmWarningEndorse");
+            dojo.attr('endorse_confirm_warning_button', 'card_to_endorse_id', card_to_endorse_id);
+            dojo.attr('endorse_confirm_warning_button', 'payment_card_id', payment_card_id);
+            return;
+        }
+
+        this.performEndorse(card_to_endorse_id, payment_card_id);
+    }
+
+    action_confirmWarningEndorse(event: any) {
+        this.performEndorse(
+            dojo.attr('endorse_confirm_warning_button', 'card_to_endorse_id'),
+            dojo.attr('endorse_confirm_warning_button', 'payment_card_id')
+        );
+    }
+
+    performEndorse(card_to_endorse_id: number, payment_card_id: number) {
+        if (!this.checkAction('endorse')) {
+            return;
+        }
+        dojo.destroy("endorse_cancel_button");
+        dojo.destroy("dogma_without_endorse_button");
+        dojo.destroy("endorse_confirm_warning_button");
 
         let self = this;
         this.performServerAction("endorse", {
@@ -5091,7 +5155,15 @@ class Innovation extends BgaGame {
     }
 
     click_close_score_window() {
-        this.my_score_verso_window!.hide();
+        // BGA wraps dijit.Dialog in popindialog. Its animated hide can finish after
+        // selectionMove opens this window (for example Translation), hiding it again.
+        // Close the wrapper immediately; native dijit handles interrupted fades itself.
+        const wrappedDialog = (this.my_score_verso_window as any).thisDlg;
+        if (wrappedDialog) {
+            wrappedDialog.hide(false);
+        } else {
+            this.my_score_verso_window!.hide();
+        }
     }
 
     toggle_displayMode() {
@@ -5477,11 +5549,16 @@ class Innovation extends BgaGame {
             let top_card = pile[pile.length - 1];
             let center_of_top_card = dojo.query(`#${top_card.id} > .card_title`)[0];
             this.createAndAddToZone(zone_to, null, null, card.type, card.is_relic, card.id, center_of_top_card.id, card);
-        } else if (is_fountain_or_flag && card.owner_to == 0 || (card.location_to == 'junk' && card.age == null)) {
+        } else if (is_fountain_or_flag && card.owner_to == 0) {
             this.removeFromZone(zone_from, id_from, true, card.age, card.type, card.is_relic);
-        } else if (card.location_from == 'junk' && card.age == null) { // Unjunking a special achievement
-            // TODO(4E): See if we can remove this special case and just handle it by calling moveBetweenZones below.
-            this.createAndAddToZone(zone_to, card.position, card.age, card.type, card.is_relic, card.id, dojo.body(), null);
+        } else if (card.age === null && (card.location_from === 'junk' || card.location_to === 'junk')) {
+            if (zone_from.HTML_class === zone_to.HTML_class) {
+                this.addToZone(zone_to, id_to, card.position_to, card.age, card.type, card.is_relic);
+                this.removeFromZone(zone_from, id_from, false, card.age, card.type, card.is_relic);
+            } else {
+                this.createAndAddToZone(zone_to, card.position_to, card.age, card.type, card.is_relic, id_to, this.getCardHTMLId(id_from, card.age, card.type, card.is_relic, zone_from.HTML_class), null);
+                this.removeFromZone(zone_from, id_from, true, card.age, card.type, card.is_relic);
+            }
         } else {
             this.moveBetweenZones(zone_from, zone_to, id_from, id_to, card);
         }
