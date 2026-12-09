@@ -2646,6 +2646,11 @@ $dark-color-4: #220e40;
         width: v.$recto-S-width;
         height: v.$recto-S-height;
 
+        // The card is already horizontally centered here (text-align: center), so cancel the tooltip's left offset.
+        .square.in_tooltip.fountain_flag_card {
+            left: 0;
+        }
+
         &.age_null {
             background-image: url("img/special_achievements_portrait.jpg");
             background-size: 175px, auto;
