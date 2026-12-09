@@ -2466,6 +2466,9 @@
   line-height: 45px;
   text-align: center;
 }
+.recto.S .square.in_tooltip.fountain_flag_card {
+  left: 0;
+}
 .recto.S.age_null {
   background-image: url("img/special_achievements_portrait.jpg");
   background-size: 175px, auto;
