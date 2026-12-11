@@ -1711,7 +1711,7 @@ class Innovation extends BgaGame {
             switch (stateName) {
                 case 'promoteCardPlayerTurn':
                     if (!this.isInReplayMode()) {
-                        this.my_forecast_verso_window!.hide();
+                        this.click_close_forecast_window();
                     }
                     this.addTooltipsWithoutActionsToMyForecast();
                     break;
@@ -5147,7 +5147,14 @@ class Innovation extends BgaGame {
     }
 
     click_close_forecast_window() {
-        this.my_forecast_verso_window!.hide();
+        // A previous BGA pop-in fade-out can hide the forecast dialog again
+        // after the next game state has opened it for card selection.
+        const wrappedDialog = (this.my_forecast_verso_window as any).thisDlg;
+        if (wrappedDialog) {
+            wrappedDialog.hide(false);
+        } else {
+            this.my_forecast_verso_window!.hide();
+        }
     }
 
     click_display_score_window() {
