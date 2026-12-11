@@ -3139,7 +3139,10 @@ var Innovation = /** @class */ (function (_super) {
         var HTML_id = this.getCardHTMLId(id, age, type, is_relic, zone_HTML_class);
         var HTML_class = this.getCardHTMLClass(id, age, type, is_relic, card, zone_HTML_class);
         var size = this.getCardSizeInZone(zone_HTML_class);
-        var simplified_card_back = this.bga.userPreferences.get(110) == 2 || age == 11 || type == 5;
+        var illustratedAge11Back = this.gamedatas.fourth_edition && Number(age) === 11 &&
+            Number(type) >= 0 && Number(type) <= 5 && !Number(is_relic) && card === null && zone_HTML_class === 'S recto';
+        var simplified_card_back = this.bga.userPreferences.get(110) == 2 ||
+            (!illustratedAge11Back && (age == 11 || type == 5));
         var HTML_inside = '';
         if (card === null) {
             if (age === null || !simplified_card_back) {
@@ -3185,7 +3188,8 @@ var Innovation = /** @class */ (function (_super) {
                     card_type = "<div class='card_type'>" + _("This card is from the Unseen expansion.") + "</div>";
             }
         }
-        var graphics_class = age === null ? "" : simplified_card_back ? "simplified_card_back" : "default_card_back";
+        var graphics_class = age === null ? "" : simplified_card_back ? "simplified_card_back" :
+            illustratedAge11Back ? "default_card_back ultimate_age_11_back" : "default_card_back";
         return "<div id='" + HTML_id + "' class='" + graphics_class + " " + HTML_class + "'>" + HTML_inside + "</div>" + card_type;
     };
     Innovation.prototype.createCardForCardBrowser = function (id) {
