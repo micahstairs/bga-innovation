@@ -3416,7 +3416,10 @@ class Innovation extends BgaGame {
         let HTML_class = this.getCardHTMLClass(id, age, type, is_relic, card, zone_HTML_class);
         let size = this.getCardSizeInZone(zone_HTML_class);
 
-        let simplified_card_back = this.bga.userPreferences.get(110) == 2 || age == 11 || type == 5;
+        const illustratedAge11Back = this.gamedatas.fourth_edition && Number(age) === 11 &&
+            Number(type) >= 0 && Number(type) <= 5 && !Number(is_relic) && card === null && zone_HTML_class === 'S recto';
+        const simplified_card_back = this.bga.userPreferences.get(110) == 2 ||
+            (!illustratedAge11Back && (age == 11 || type == 5));
 
         let HTML_inside = '';
         if (card === null) {
@@ -3460,7 +3463,8 @@ class Innovation extends BgaGame {
             }
         }
 
-        const graphics_class = age === null ? "" : simplified_card_back ? "simplified_card_back" : "default_card_back";
+        const graphics_class = age === null ? "" : simplified_card_back ? "simplified_card_back" :
+            illustratedAge11Back ? "default_card_back ultimate_age_11_back" : "default_card_back";
         return "<div id='" + HTML_id + "' class='" + graphics_class + " " + HTML_class + "'>" + HTML_inside + "</div>" + card_type;
     }
 
