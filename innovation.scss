@@ -2850,6 +2850,20 @@ $dark-color-4: #220e40;
             }
         }
 
+        // The Ultimate sprite has 113x156px cells, each with a 107x150px card and 3px padding.
+        // Its expansion row order differs from the game's numeric type order.
+        &.default_card_back.ultimate_age_11_back {
+            background-image: url("img/ultimate_card_backs_portrait.jpg");
+            background-size: 360.122px 280.8px;
+            background-position-x: -328.252px;
+
+            @each $type, $row in (0: 0, 1: 4, 2: 3, 3: 1, 4: 2, 5: 5) {
+                &.type_#{$type} {
+                    background-position-y: -0.9px - $row * 46.8px;
+                }
+            }
+        }
+
         &.card_back_text {
             display: inline-block;
             vertical-align: middle;
