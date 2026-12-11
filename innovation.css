@@ -2813,6 +2813,29 @@
   border: solid 1px transparent;
   background-position-x: -347px;
 }
+.recto.S.default_card_back.ultimate_age_11_back {
+  background-image: url("img/ultimate_card_backs_portrait.jpg");
+  background-size: 360.122px 280.8px;
+  background-position-x: -328.252px;
+}
+.recto.S.default_card_back.ultimate_age_11_back.type_0 {
+  background-position-y: -0.9px;
+}
+.recto.S.default_card_back.ultimate_age_11_back.type_1 {
+  background-position-y: -188.1px;
+}
+.recto.S.default_card_back.ultimate_age_11_back.type_2 {
+  background-position-y: -141.3px;
+}
+.recto.S.default_card_back.ultimate_age_11_back.type_3 {
+  background-position-y: -47.7px;
+}
+.recto.S.default_card_back.ultimate_age_11_back.type_4 {
+  background-position-y: -94.5px;
+}
+.recto.S.default_card_back.ultimate_age_11_back.type_5 {
+  background-position-y: -234.9px;
+}
 .recto.S.card_back_text {
   display: inline-block;
   vertical-align: middle;
