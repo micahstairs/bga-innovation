@@ -28,11 +28,11 @@ jobs:
           php-version: '8.1'
       - name: Rename innovation to innovationdev
         run: php innovation/misc/bgaprojectrename.php innovation innovationdev
-      - name: Keep only the forecast candidate runtime file
+      - name: Keep only the candidate JS and CSS
         run: |
           mkdir -p staging/innovationdev
-          cp innovationdev/innovationdev.js staging/innovationdev/
-          test "$(find staging -type f | wc -l)" -eq 1
+          cp innovationdev/innovationdev.js innovationdev/innovationdev.css staging/innovationdev/
+          test "$(find staging -type f | wc -l)" -eq 2
           sha256sum staging/innovationdev/*
       - name: Push to BGA
         uses: wlixcc/SFTP-Deploy-Action@v1.2.4
