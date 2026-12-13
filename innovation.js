@@ -1553,10 +1553,10 @@ var Innovation = /** @class */ (function (_super) {
                         var end_of_message = [];
                         for (var i = 0; i < args.args.splayable_colors_in_clear.length; i++) {
                             if (args.args.splay_direction == 0) {
-                                end_of_message.push(dojo.string.substitute(_("unsplay his ${cards}"), { 'cards': _(args.args.splayable_colors_in_clear[i]) }));
+                                end_of_message.push(dojo.string.substitute(_("unsplay the ${cards}"), { 'cards': _(args.args.splayable_colors_in_clear[i]) }));
                             }
                             else {
-                                end_of_message.push(dojo.string.substitute(_("splay his ${cards} ${direction}"), { 'cards': _(args.args.splayable_colors_in_clear[i]), 'direction': _(args.args.splay_direction_in_clear) }));
+                                end_of_message.push(dojo.string.substitute(_("splay the ${cards} ${direction}"), { 'cards': _(args.args.splayable_colors_in_clear[i]), 'direction': _(args.args.splay_direction_in_clear) }));
                             }
                         }
                         $('pagemaintitletext').innerHTML += " " + end_of_message.join(", ");
