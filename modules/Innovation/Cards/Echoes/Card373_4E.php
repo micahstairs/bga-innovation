@@ -21,7 +21,8 @@ class Card373_4E extends AbstractCard
   {
     if (self::isEcho()) {
       self::setMaxSteps(1);
-    } else if (self::isDemand()) {
+    } else if (self::isDemand() && self::hasCards(Locations::BOARD, self::getLauncherId())) {
+      // If the launcher has no cards on their board, then the value is implicitly 0 (so nothing can be transferred or junked).
       self::setMaxSteps(2);
     }
   }
@@ -39,7 +40,8 @@ class Card373_4E extends AbstractCard
       }
       return self::youMay()->splayRight($colors);
     } else if (self::isFirstInteraction()) {
-      return self::youMust()->chooseColor()->ofMyChoice();
+      $colors = self::getUniqueColorsInLocation(Locations::BOARD, self::getLauncherId());
+      return self::youMust()->chooseColor($colors)->ofMyChoice();
     } else {
       return self::youMust()->junk()->value(self::getAuxiliaryValue())->fromAvailableAchievements();
     }
